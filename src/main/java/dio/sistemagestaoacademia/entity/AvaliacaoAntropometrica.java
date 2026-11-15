@@ -37,7 +37,7 @@ public class AvaliacaoAntropometrica {
     @Column(name = "altura", nullable = false, precision = 4, scale = 2)
     private BigDecimal altura;
 
-    @Column(name = "imc", precision = 4, scale = 2)
+    @Column(name = "imc", precision = 6, scale = 2)
     private BigDecimal imc;
 
     @Column(name = "percentual_gordura", precision = 5, scale = 2)
