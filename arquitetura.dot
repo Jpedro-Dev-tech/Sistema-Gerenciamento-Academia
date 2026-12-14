@@ -1,0 +1,20 @@
+digraph G {
+ graph [bgcolor="#f8fafc", pad="0.35", nodesep="0.35", ranksep="0.45", fontname="DejaVu Sans", label="TOPFIT | Arquitetura cliente-servidor", labelloc=t, fontsize=24];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#94a3b8", fillcolor="white", margin="0.22,0.14"];
+ edge [color="#475569", fontname="DejaVu Sans", fontsize=10];
+ aluno [label="Aluno"]; instrutor [label="Instrutor"]; {rank=same; aluno; instrutor;}
+ front [label="FRONT-END WEB\nHTML • CSS • JavaScript • Bootstrap", fillcolor="#dbeafe"];
+ subgraph cluster_backend { label="BACK-END | Java • Spring Boot • Monólito modular em camadas"; fontname="DejaVu Sans"; color="#93c5fd"; style="rounded,filled"; fillcolor="#eff6ff";
+ security [label="Config / Spring Security\nHTTP Basic • controle por perfil"];
+ controller [label="Controller\nEndpoints REST"];
+ service [label="Service\nRegras de negócio"];
+ repository [label="Repository\nSpring Data JPA / Hibernate"];
+ dto [label="DTO\nEntrada e saída de dados"];
+ exception [label="Exception\nTratamento de erros"];
+ entity [label="Entity\nMapeamento relacional"];
+ pdf [label="OpenPDF\nRelatórios"];
+ security -> controller; controller -> service; service -> repository; controller -> dto [style=dashed,arrowhead=none]; service -> exception [style=dashed,arrowhead=none]; repository -> entity [style=dashed,arrowhead=none]; service -> pdf [style=dashed]; {rank=same; controller; dto;} {rank=same; service; exception; pdf;} {rank=same; repository; entity;}
+ }
+ db [shape=cylinder,label="PostgreSQL\nPersistência de dados",fillcolor="#dcfce7"];
+ aluno -> front; instrutor -> front; front -> security [label="HTTP / REST / JSON",dir=both]; repository -> db [label="JPA / JDBC",dir=both];
+}
