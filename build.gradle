@@ -29,6 +29,11 @@ dependencies {
     // Spring Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
 
+    // Autenticação por token JWT
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6' //	Disponibilizar os métodos para manipulação dos tokens.
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'   // Implementar a geração, assinatura e validação dos tokens.
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6' // Realizar a serialização e desserialização dos dados JSON do token.
+
     // Validação
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
