@@ -10,22 +10,24 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
 
-import java.util.Optional;
 
 @Service //identifica a classe como responsável pelas regras de negócio.
 public class InstrutorService {
     private final InstrutorRepository instrutorRepository;
     private final PasswordEncoder passwordEncoder;
     private final AlunoRepository alunoRepository;
+    private final TokenService tokenService;
 
     @Value("${academia.instrutor.codigo-autorizacao}")
     private String codigoAutorizacao;
 
-    public InstrutorService(InstrutorRepository instrutorRepository, PasswordEncoder passwordEncoder, AlunoRepository alunoRepository) {
+    public InstrutorService(InstrutorRepository instrutorRepository, PasswordEncoder passwordEncoder, AlunoRepository alunoRepository, TokenService tokenService) {
         this.instrutorRepository = instrutorRepository;
         this.passwordEncoder = passwordEncoder;
         this.alunoRepository = alunoRepository;
+        this.tokenService = tokenService;
     }
     public InstrutorRespostaDTO cadastrarInstrutor(InstrutorCadastroDTO dto) { //recebe os dados do cadastro, cria a entidade e salva o instrutor.
         if (!codigoAutorizacao.equals(dto.getCodigoAutorizacao())) {
@@ -63,17 +65,37 @@ public class InstrutorService {
 
         return dto;
     }
-    public boolean login(String email, String senha) {
-        Optional<Instrutor> instrutorOptional = instrutorRepository.findByEmail(email);
+    public LoginRespostaDTO login(String email, String senha) {
 
-        if (instrutorOptional.isEmpty()) {
-            return false;
+        // 1. Buscar o instrutor pelo e-mail.
+        Instrutor instrutor = instrutorRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "E-mail ou senha inválidos."
+                ));
+
+        // 2. Verificar a senha informada.
+        if (!passwordEncoder.matches(
+                senha, instrutor.getSenhaHash())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "E-mail ou senha inválidos."
+            );
         }
-        Instrutor instrutor = instrutorOptional.get();
 
+        // 3. Verificar se o instrutor está ativo.
         if (!Boolean.TRUE.equals(instrutor.getAtivo())) {
-            return false;
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Instrutor inativo."
+            );
         }
-        return passwordEncoder.matches(senha, instrutor.getSenhaHash());
+
+        // 4. Gerar o token JWT.
+        String token = tokenService.gerarToken(instrutor.getEmail());
+
+        // 5. Retornar o token.
+        return new LoginRespostaDTO(token, "Bearer");
     }
 }

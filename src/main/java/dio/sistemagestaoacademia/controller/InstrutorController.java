@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
 
 @RestController
 @RequestMapping("/api/instrutores")
@@ -22,20 +23,14 @@ public class InstrutorController {
         return ResponseEntity.status(HttpStatus.CREATED).body(instrutor);
     }
     @PostMapping("/login")
-    public ResponseEntity<String> login(
+    public ResponseEntity<LoginRespostaDTO> login(
             @Valid @RequestBody InstrutorLoginDTO dto) {
 
-        boolean autenticado = instrutorService.login(
+        LoginRespostaDTO resposta = instrutorService.login(
                 dto.getEmail(),
                 dto.getSenha()
         );
 
-        if (!autenticado) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body("E-mail ou senha inválidos.");
-        }
-
-        return ResponseEntity.ok("Login realizado com sucesso.");
+        return ResponseEntity.ok(resposta);
     }
 }

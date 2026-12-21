@@ -8,7 +8,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import dio.sistemagestaoacademia.dto.AlunoLoginDTO;
+import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
 import java.util.List;
 
 @RestController //define a classe como um controlador REST, permitindo que ela manipule requisições HTTP e retorne respostas no formato JSON.
@@ -39,5 +40,13 @@ public class AlunoController {
             @Valid @RequestBody AlunoAtualizacaoDTO dto) {
         AlunoRespostaDTO aluno = alunoService.atualizarAluno(id, dto);
         return ResponseEntity.ok(aluno);
+    }
+    @PostMapping("/login")
+    public ResponseEntity<LoginRespostaDTO> login(
+            @Valid @RequestBody AlunoLoginDTO dto) {
+
+        LoginRespostaDTO resposta = alunoService.login(dto);
+
+        return ResponseEntity.ok(resposta);
     }
 }

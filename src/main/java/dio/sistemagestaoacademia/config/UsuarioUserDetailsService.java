@@ -70,4 +70,42 @@ public class UsuarioUserDetailsService implements UserDetailsService {
                 "Usuário não encontrado"
         );
     }
+    public UserDetails carregarUsuarioPorId(Long id, String perfil) {
+
+        // Identifica se o usuário é um aluno
+        if ("ALUNO".equals(perfil)) {
+
+            Aluno aluno = alunoRepository.findById(id)
+                    .orElseThrow(() -> new UsernameNotFoundException(
+                            "Aluno não encontrado."
+                    ));
+
+            return User.builder()
+                    .username(aluno.getEmail())
+                    .password(aluno.getSenhaHash())
+                    .roles("ALUNO")
+                    .disabled(!Boolean.TRUE.equals(aluno.getAtivo()))
+                    .build();
+        }
+
+        // Identifica se o usuário é um instrutor
+        if ("INSTRUTOR".equals(perfil)) {
+
+            Instrutor instrutor = instrutorRepository.findById(id)
+                    .orElseThrow(() -> new UsernameNotFoundException(
+                            "Instrutor não encontrado."
+                    ));
+
+            return User.builder()
+                    .username(instrutor.getEmail())
+                    .password(instrutor.getSenhaHash())
+                    .roles("INSTRUTOR")
+                    .disabled(!Boolean.TRUE.equals(instrutor.getAtivo()))
+                    .build();
+        }
+
+        throw new UsernameNotFoundException(
+                "Perfil de usuário inválido."
+        );
+    }
 }

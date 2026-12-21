@@ -11,17 +11,21 @@ import java.util.List;
 import dio.sistemagestaoacademia.dto.AlunoRespostaDTO;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
+import dio.sistemagestaoacademia.dto.AlunoLoginDTO;
+import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
 
 @Service
 public class AlunoService {
     private final AlunoRepository alunoRepository;
     private final PasswordEncoder passwordEncoder;
     private final InstrutorRepository instrutorRepository;
+    private final TokenService tokenService;
 
-    public AlunoService(AlunoRepository alunoRepository, PasswordEncoder passwordEncoder, InstrutorRepository instrutorRepository) {
+    public AlunoService(AlunoRepository alunoRepository, PasswordEncoder passwordEncoder, InstrutorRepository instrutorRepository, TokenService tokenService) {
         this.alunoRepository = alunoRepository; //Responsável por interagir com o banco de dados para realizar operações relacionadas aos alunos.
         this.passwordEncoder = passwordEncoder; //Responsável por criptografar a senha do aluno antes de salvar no banco de dados.
         this.instrutorRepository = instrutorRepository;
+        this.tokenService = tokenService;
     }
     private AlunoRespostaDTO converterParaDTO(Aluno aluno) {
 
@@ -95,5 +99,38 @@ public class AlunoService {
             alunoExistente.setSexo(dto.getSexo());
             alunoExistente.setMatricula(dto.getMatricula());
         return converterParaDTO(alunoRepository.save(alunoExistente)); //persistindo as alterações no banco de dados
+    }
+    public LoginRespostaDTO login(AlunoLoginDTO dto) {
+
+        // 1. Buscar o aluno pelo e-mail.
+        Aluno aluno = alunoRepository.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "E-mail ou senha inválidos."
+                ));
+
+        // 2. Verificar a senha informada.
+        if (!passwordEncoder.matches(
+                dto.getSenha(), aluno.getSenhaHash())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "E-mail ou senha inválidos."
+            );
+        }
+
+        // 3. Verificar se o aluno está ativo.
+        if (!Boolean.TRUE.equals(aluno.getAtivo())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Aluno inativo."
+            );
+        }
+
+        // 4. Gerar o token JWT.
+        String token = tokenService.gerarToken(aluno.getEmail());
+
+        // 5. Retornar o token.
+        return new LoginRespostaDTO(token, "Bearer");
     }
 }
