@@ -128,7 +128,7 @@ public class AlunoService {
         }
 
         // 4. Gerar o token JWT.
-        String token = tokenService.gerarToken(aluno.getEmail());
+        String token = tokenService.gerarToken(aluno.getId(), "ALUNO");
 
         // 5. Retornar o token.
         return new LoginRespostaDTO(token, "Bearer");

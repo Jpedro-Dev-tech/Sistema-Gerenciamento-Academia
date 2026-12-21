@@ -93,7 +93,7 @@ public class InstrutorService {
         }
 
         // 4. Gerar o token JWT.
-        String token = tokenService.gerarToken(instrutor.getEmail());
+        String token = tokenService.gerarToken(instrutor.getId(), "INSTRUTOR");
 
         // 5. Retornar o token.
         return new LoginRespostaDTO(token, "Bearer");
