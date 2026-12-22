@@ -13,6 +13,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 import dio.sistemagestaoacademia.dto.AlunoLoginDTO;
 import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class AlunoService {
@@ -42,7 +44,57 @@ public class AlunoService {
 
         return dto;
     }
+    private void verificarProprietario(Long id) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário não autenticado."
+            );
+        }
+
+        boolean isAluno = authentication.getAuthorities()
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ALUNO"));
+
+        if (!isAluno) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Acesso não permitido."
+            );
+        }
+
+        Aluno alunoAutenticado = alunoRepository
+                .findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Aluno autenticado não encontrado."
+                ));
+
+        if (!alunoAutenticado.getId().equals(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Você não possui permissão para acessar os dados de outro aluno."
+            );
+        }
+    }
     public AlunoRespostaDTO buscarAlunoPorId(Long id) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        boolean isInstrutor = authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getAuthorities()
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_INSTRUTOR"));
+
+        if (!isInstrutor) {
+            verificarProprietario(id);
+        }
 
         Aluno aluno = alunoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -52,13 +104,34 @@ public class AlunoService {
 
         return converterParaDTO(aluno);
     }
-
     public List<AlunoRespostaDTO> buscarAlunoPorNome(String nome) {
-       List<Aluno> alunos = alunoRepository.findByNome(nome);//finndByNome consulta os alunos no POSTGRES
 
-       return alunos.stream()//Stream permite processar os elementos da lista
-               .map(this::converterParaDTO) //converte cada Aluno em AlunoRespostaDTO.
-               .toList(); //cria uma lista e retorna os resultado
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário não autenticado."
+            );
+        }
+
+        boolean isInstrutor = authentication.getAuthorities()
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_INSTRUTOR"));
+
+        if (!isInstrutor) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Apenas instrutores podem buscar alunos pelo nome."
+            );
+        }
+
+        List<Aluno> alunos = alunoRepository.findByNome(nome);
+
+        return alunos.stream()
+                .map(this::converterParaDTO)
+                .toList();
     }
     public AlunoRespostaDTO cadastrarAluno(AlunoCadastroDTO dto) {
         if (alunoRepository.existsByEmail(dto.getEmail()) || instrutorRepository.existsByEmail(dto.getEmail())) {
