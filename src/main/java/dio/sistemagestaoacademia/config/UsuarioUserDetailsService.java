@@ -97,12 +97,13 @@ public class UsuarioUserDetailsService implements UserDetailsService {
                             "Instrutor não encontrado."
                     ));
 
-            return User.builder()
-                    .username(instrutor.getEmail())
-                    .password(instrutor.getSenhaHash())
-                    .roles("INSTRUTOR")
-                    .disabled(!Boolean.TRUE.equals(instrutor.getAtivo()))
-                    .build();
+            return new UsuarioAutenticado(
+                    instrutor.getId(),
+                    instrutor.getEmail(),
+                    instrutor.getSenhaHash(),
+                    "INSTRUTOR",
+                    Boolean.TRUE.equals(instrutor.getAtivo())
+            );
         }
 
         throw new UsernameNotFoundException(
