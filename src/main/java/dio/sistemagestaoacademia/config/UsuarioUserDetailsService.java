@@ -80,12 +80,13 @@ public class UsuarioUserDetailsService implements UserDetailsService {
                             "Aluno não encontrado."
                     ));
 
-            return User.builder()
-                    .username(aluno.getEmail())
-                    .password(aluno.getSenhaHash())
-                    .roles("ALUNO")
-                    .disabled(!Boolean.TRUE.equals(aluno.getAtivo()))
-                    .build();
+            return new UsuarioAutenticado(
+                    aluno.getId(),
+                    aluno.getEmail(),
+                    aluno.getSenhaHash(),
+                    "ALUNO",
+                    Boolean.TRUE.equals(aluno.getAtivo())
+            );
         }
 
         // Identifica se o usuário é um instrutor
