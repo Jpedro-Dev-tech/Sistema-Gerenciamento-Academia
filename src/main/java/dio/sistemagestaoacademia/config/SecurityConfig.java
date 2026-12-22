@@ -78,6 +78,20 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.POST,
                                 "/api/instrutores/login").permitAll()
+                                // Somente instrutores podem buscar alunos pelo nome.
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/alunos/nome/*")
+                                .hasRole("INSTRUTOR")
+
+                        // Alunos e instrutores podem consultar alunos por ID.
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/alunos/*")
+                                .hasAnyRole("ALUNO", "INSTRUTOR")
+
+                        // Somente alunos podem atualizar seus próprios cadastros.
+                                .requestMatchers(HttpMethod.PUT,
+                                        "/api/alunos/*")
+                                .hasRole("ALUNO")
 
                         // Somente instrutores podem criar treinos.
                         .requestMatchers(HttpMethod.POST,

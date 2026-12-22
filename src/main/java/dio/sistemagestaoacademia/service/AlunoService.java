@@ -158,20 +158,36 @@ public class AlunoService {
         alunoRepository.deleteById(id);
     }
     // Verifica se o e-mail pertence a outro aluno ou a um instrutor
+
     public AlunoRespostaDTO atualizarAluno(Long id, AlunoAtualizacaoDTO dto) {
-       Aluno alunoExistente = alunoRepository.findById(id).orElseThrow((
-) -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Aluno não encontrado com ID: " + id));
-       if (alunoRepository.existsByEmailAndIdNot(dto.getEmail(), id)
-       || instrutorRepository.existsByEmail(dto.getEmail())) {
-           throw new ResponseStatusException(HttpStatus.CONFLICT, "Este e-mail já está cadastrado no sistema.");
-       }
-            alunoExistente.setNome(dto.getNome());
-            alunoExistente.setEmail(dto.getEmail());
-            alunoExistente.setTelefone(dto.getTelefone());
-            alunoExistente.setDataNascimento(dto.getDataNascimento());
-            alunoExistente.setSexo(dto.getSexo());
-            alunoExistente.setMatricula(dto.getMatricula());
-        return converterParaDTO(alunoRepository.save(alunoExistente)); //persistindo as alterações no banco de dados
+
+        // Verifica se o aluno autenticado é o proprietário do cadastro.
+        verificarProprietario(id);
+
+        Aluno alunoExistente = alunoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Aluno não encontrado com ID: " + id
+                ));
+
+        // Verifica se o e-mail pertence a outro usuário.
+        if (alunoRepository.existsByEmailAndIdNot(dto.getEmail(), id)
+                || instrutorRepository.existsByEmail(dto.getEmail())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este e-mail já está cadastrado no sistema."
+            );
+        }
+
+        alunoExistente.setNome(dto.getNome());
+        alunoExistente.setEmail(dto.getEmail());
+        alunoExistente.setTelefone(dto.getTelefone());
+        alunoExistente.setDataNascimento(dto.getDataNascimento());
+        alunoExistente.setSexo(dto.getSexo());
+        alunoExistente.setMatricula(dto.getMatricula());
+
+        return converterParaDTO(alunoRepository.save(alunoExistente));
     }
     public LoginRespostaDTO login(AlunoLoginDTO dto) {
 
