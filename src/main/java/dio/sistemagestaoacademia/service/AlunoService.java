@@ -185,7 +185,7 @@ public class AlunoService {
         alunoExistente.setTelefone(dto.getTelefone());
         alunoExistente.setDataNascimento(dto.getDataNascimento());
         alunoExistente.setSexo(dto.getSexo());
-        alunoExistente.setMatricula(dto.getMatricula());
+        //alunoExistente.setMatricula(dto.getMatricula());
 
         return converterParaDTO(alunoRepository.save(alunoExistente));
     }

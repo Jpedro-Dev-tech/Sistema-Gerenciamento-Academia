@@ -35,7 +35,7 @@ public class AlunoAtualizacaoDTO {
     @Pattern(regexp = "^[MF]$", message = "O sexo deve ser M ou F")
     private String sexo;
 
-    @NotBlank(message = "A matrícula é obrigatória")
-    @Size(max = 30, message = "A matrícula deve ter no máximo 30 caracteres")
-    private String matricula;
+   // @NotBlank(message = "A matrícula é obrigatória")
+    //@Size(max = 30, message = "A matrícula deve ter no máximo 30 caracteres")
+   // private String matricula;
 }
