@@ -15,6 +15,7 @@ import dio.sistemagestaoacademia.dto.AlunoLoginDTO;
 import dio.sistemagestaoacademia.dto.LoginRespostaDTO;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import dio.sistemagestaoacademia.config.UsuarioAutenticado;
 
 @Service
 public class AlunoService {
@@ -56,25 +57,21 @@ public class AlunoService {
             );
         }
 
-        boolean isAluno = authentication.getAuthorities()
-                .stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ALUNO"));
+        if (!(authentication.getPrincipal() instanceof UsuarioAutenticado usuario)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário autenticado inválido."
+            );
+        }
 
-        if (!isAluno) {
+        if (!"ALUNO".equals(usuario.getPerfil())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Acesso não permitido."
             );
         }
 
-        Aluno alunoAutenticado = alunoRepository
-                .findByEmail(authentication.getName())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "Aluno autenticado não encontrado."
-                ));
-
-        if (!alunoAutenticado.getId().equals(id)) {
+        if (!usuario.getId().equals(id)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Você não possui permissão para acessar os dados de outro aluno."

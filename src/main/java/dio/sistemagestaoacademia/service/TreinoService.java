@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import dio.sistemagestaoacademia.entity.ItemTreino;
-
+import dio.sistemagestaoacademia.config.UsuarioAutenticado;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Paragraph;
@@ -45,27 +45,52 @@ public class TreinoService {
         this.treinoRepository = treinoRepository;
         this.itemTreinoRepository = itemTreinoRepository;
     }
-    public TreinoRespostaDTO criarTreino(TreinoCadastroDTO dto) {
-        Aluno aluno = alunoRepository.findById(dto.getAlunoId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Aluno não encontrado com ID: " + dto.getAlunoId()));
+    private UsuarioAutenticado obterUsuarioAutenticado() {
 
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 
-        String emailInstrutor = authentication.getName();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário não autenticado."
+            );
+        }
 
-        Instrutor instrutor = instrutorRepository.findByEmail(emailInstrutor)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "Instrutor autenticado não encontrado."
-                ));
+        if (!(authentication.getPrincipal() instanceof UsuarioAutenticado usuario)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário autenticado inválido."
+            );
+        }
 
-        if (!instrutor.getId().equals(dto.getInstrutorId())) {
+        return usuario;
+    }
+    public TreinoRespostaDTO criarTreino(TreinoCadastroDTO dto) {
+        Aluno aluno = alunoRepository.findById(dto.getAlunoId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Aluno não encontrado com ID: " + dto.getAlunoId()));
+
+        UsuarioAutenticado usuario = obterUsuarioAutenticado();
+
+        if (!"INSTRUTOR".equals(usuario.getPerfil())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Somente instrutores podem criar treinos."
+            );
+        }
+
+        if (!usuario.getId().equals(dto.getInstrutorId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "O instrutor informado não corresponde ao instrutor autenticado."
             );
         }
+
+        Instrutor instrutor = instrutorRepository.findById(usuario.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Instrutor autenticado não encontrado."
+                ));
 
         Treino treino = new Treino();
 
