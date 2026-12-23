@@ -129,14 +129,19 @@ public class TreinoService {
                         HttpStatus.NOT_FOUND,
                         "Treino não encontrado com ID: " + id
                 ));
-        // Identifica o instrutor autenticado
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
+        // Identifica o usuário autenticado
+        UsuarioAutenticado usuario = obterUsuarioAutenticado();
 
-        String emailInstrutor = authentication.getName();
+        // Verifica se o usuário possui o perfil INSTRUTOR
+        if (!"INSTRUTOR".equals(usuario.getPerfil())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Somente instrutores podem alterar treinos."
+            );
+        }
 
         // Verifica se o instrutor autenticado é responsável pelo treino
-        if (!treino.getInstrutor().getEmail().equals(emailInstrutor)) {
+        if (!treino.getInstrutor().getId().equals(usuario.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Você não tem permissão para alterar este treino."
@@ -176,33 +181,18 @@ public class TreinoService {
     public List<TreinoRespostaDTO> visualizarTreino() {
 
         // Identifica o usuário autenticado
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
+        UsuarioAutenticado usuario = obterUsuarioAutenticado();
 
         // Verifica se o usuário possui o perfil ALUNO
-        boolean ehAluno = authentication.getAuthorities().stream()
-                .anyMatch(authority ->
-                        authority.getAuthority().equals("ROLE_ALUNO"));
-
-        if (!ehAluno) {
+        if (!"ALUNO".equals(usuario.getPerfil())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Somente alunos podem visualizar seus treinos."
             );
         }
 
-        // Obtém o e-mail do aluno autenticado
-        String emailAluno = authentication.getName();
-
-        // Busca o aluno no PostgreSQL
-        Aluno aluno = alunoRepository.findByEmail(emailAluno)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Aluno autenticado não encontrado."
-                ));
-
-        // Busca somente os treinos pertencentes ao aluno
-        List<Treino> treinos = treinoRepository.findByAlunoId(aluno.getId());
+        // Busca somente os treinos pertencentes ao aluno autenticado
+        List<Treino> treinos = treinoRepository.findByAlunoId(usuario.getId());
 
         // Converte os treinos encontrados para DTOs de resposta
         return treinos.stream()
