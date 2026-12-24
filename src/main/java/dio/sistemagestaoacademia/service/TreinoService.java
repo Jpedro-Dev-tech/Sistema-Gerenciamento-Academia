@@ -226,29 +226,22 @@ public class TreinoService {
                 ));
 
         // Identifica o usuário autenticado
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
+        UsuarioAutenticado usuario = obterUsuarioAutenticado();
 
-        String emailUsuario = authentication.getName();
+        // Verifica o perfil do usuário
+        boolean ehAluno = "ALUNO".equals(usuario.getPerfil());
 
-        // Verifica os perfis do usuário
-        boolean ehAluno = authentication.getAuthorities().stream()
-                .anyMatch(authority ->
-                        authority.getAuthority().equals("ROLE_ALUNO"));
+        boolean ehInstrutor = "INSTRUTOR".equals(usuario.getPerfil());
 
-        boolean ehInstrutor = authentication.getAuthorities().stream()
-                .anyMatch(authority ->
-                        authority.getAuthority().equals("ROLE_INSTRUTOR"));
-
-        // Verifica se o aluno é o proprietário do treino
-        boolean alunoAutorizado = ehAluno
-                && treino.getAluno().getEmail().equals(emailUsuario);
+        // Verifica se o aluno é proprietário do treino
+        boolean alunoAutorizado = ehAluno &&
+                treino.getAluno().getId().equals(usuario.getId());
 
         // Verifica se o instrutor é responsável pelo treino
-        boolean instrutorAutorizado = ehInstrutor
-                && treino.getInstrutor().getEmail().equals(emailUsuario);
+        boolean instrutorAutorizado = ehInstrutor &&
+                treino.getInstrutor().getId().equals(usuario.getId());
 
-        // Bloqueia usuários sem permissão
+        // Impede o acesso de usuários não autorizados
         if (!alunoAutorizado && !instrutorAutorizado) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
